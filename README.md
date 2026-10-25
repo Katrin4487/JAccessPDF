@@ -7,6 +7,8 @@
 
 A Java library for creating PDF/UA compliant PDFs with Apache FOP.
 
+📖 **[Documentation](https://jaccesspdf.fkkaiser.de/)** · [Getting Started](https://jaccesspdf.fkkaiser.de/docs/getting-started) · [Scope and Limits](https://jaccesspdf.fkkaiser.de/docs/scope-and-limits)
+
 ## Installation
 
 Add the `jaccess-pdf-api` module - it transitively pulls in the model, processor, generator, markdown and bundle modules:
@@ -112,7 +114,7 @@ instance to serve the PDF from a web application.
 
 For full control over styles, fonts and page sequences there is the Core Model
 behind `PdfGenerationFacade` - see the
-[wiki](https://github.com/Katrin4487/JAccessPDF/wiki/create-first-pdf).
+[documentation](https://jaccesspdf.fkkaiser.de/docs/getting-started).
 
 > The snippet above is verified by `ReadmeQuickStartTest`, so it compiles and
 > produces a real PDF on every build.
