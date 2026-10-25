@@ -116,6 +116,8 @@ For full control over styles, fonts and page sequences there is the Core Model
 behind `PdfGenerationFacade` - see the
 [documentation](https://jaccesspdf.fkkaiser.de/docs/getting-started).
 
+or the my new documentation [JAccessPDF Documentation](https://jaccesspdf.fkkaiser.de)
+
 > The snippet above is verified by `ReadmeQuickStartTest`, so it compiles and
 > produces a real PDF on every build.
 
