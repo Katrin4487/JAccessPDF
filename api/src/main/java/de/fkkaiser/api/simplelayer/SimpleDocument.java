@@ -87,12 +87,14 @@ public class SimpleDocument {
 
 
         // Build final models
-        this.styleSheet = styleManager.buildStyleSheet();
         this.fontFamilyList = fontManager.buildFontFamilyList();
         this.resourceProvider = resourceProvider;
 
-        // Pass elements directly to buildDocument, don't store as field
+        // Pass elements directly to buildDocument, don't store as field.
+        // Must run before buildStyleSheet(): converting the elements can register
+        // additional styles on the style manager (e.g. per image content width).
         this.document = buildDocument(elements, styleManager, metadata);
+        this.styleSheet = styleManager.buildStyleSheet();
     }
 
     /**
@@ -279,26 +281,37 @@ public class SimpleDocument {
      * @param path       the relative path, e.g. "images/logo.png"
      * @param altText    alternative text for the image. If altText is null, the image is
      *                   interpreted as an artifact
+     * @param width      the content width of the image, e.g. "10cm" or "100%" (optional,
+     *                   can be null for the default image style)
      * @param svgContent the raw SVG content as a string (optional, can be null)
      * @param base64Data the base64-encoded image data (optional, can be null)
      */
-    record ImageElement(String path, String altText, String svgContent, String base64Data) implements ContentElement {
+    record ImageElement(String path, String altText, String width, String svgContent, String base64Data) implements ContentElement {
         ImageElement(String path) {
-            this(path, null, null, null);
+            this(path, null, null, null, null);
         }
 
         /**
          * Converts this image element into a model object representation.
          *
-         * @param styleManager the style manager
+         * @param styleManager the style manager; an explicit {@code width} is registered
+         *                     here as a derived image style
          * @return the corresponding model object
-         * @throws NullPointerException if the path is null
+         * @throws NullPointerException if the path or the styleManager is null
          */
         @Internal
         @Override
         public Element toModelObject(SimpleStyleManager styleManager) {
             Objects.requireNonNull(path, "path must not be null");
-            return new BlockImage(IMAGE_STYLE_NAME, path, altText, base64Data, svgContent);
+            Objects.requireNonNull(styleManager, "styleManager must not be null");
+
+            // The width cannot be written onto the element: BlockImage.getResolvedStyle()
+            // is only populated during style resolution in the generation pipeline, which
+            // rebuilds it from the stylesheet. So an explicit width becomes a derived
+            // image style that this element references by name.
+            String styleName = styleManager.styleNameForImageWidth(width);
+
+            return new BlockImage(styleName, path, altText, base64Data, svgContent);
         }
     }
 

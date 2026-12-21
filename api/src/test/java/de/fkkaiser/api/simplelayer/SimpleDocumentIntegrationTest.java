@@ -434,6 +434,26 @@ class SimpleDocumentIntegrationTest {
     }
 
     @Test
+    @DisplayName("Should handle document with image with an explicit width")
+    void shouldHandleDocumentWithImageWithWidth(@TempDir Path tempDir) throws Exception {
+        // Given
+        Path outputPath = tempDir.resolve("image-width.pdf");
+
+        // When - several images, two of them sharing a width
+        SimpleDocumentBuilder.create("Image Width")
+                .addImage("images/logo.png", "Logo in cm", "4cm")
+                .addImage("images/logo.png", "Logo scaled to the text width", "scale-to-fit")
+                .addImage("images/logo.png", "Another logo in cm", "4cm")
+                .addImage("images/logo.png", "Logo at its default width")
+                .build()
+                .saveAs(outputPath.toString());
+
+        // Then
+        assertTrue(Files.exists(outputPath));
+        assertTrue(Files.size(outputPath) > 0);
+    }
+
+    @Test
     @DisplayName("Should handle document with image with alt text")
     void shouldHandleDocumentWithImageWithAltText(@TempDir Path tempDir) throws Exception {
         // Given

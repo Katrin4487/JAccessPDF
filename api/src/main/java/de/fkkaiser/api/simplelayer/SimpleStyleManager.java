@@ -22,7 +22,10 @@ import de.fkkaiser.model.style.builder.StandardElementStyles;
 import de.fkkaiser.model.style.builder.StandardTextStyles;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 
 /**
@@ -33,8 +36,13 @@ import java.util.List;
  * It handles text styles, element styles, and page master configurations.
  * </p>
  *
+ * <p>Instances are stateful: while the document model is being built, elements may
+ * request additional derived styles (see {@link #styleNameForImageWidth(String)}).
+ * {@link #buildStyleSheet()} must therefore be called <em>after</em> the document
+ * model has been built, so that those styles are part of the resulting stylesheet.</p>
+ *
  * @author Katrin Kaiser
- * @version 1.1.0
+ * @version 1.2.0
  */
 @Internal("Used internally by SimpleDocumentBuilder")
 class SimpleStyleManager {
@@ -68,6 +76,15 @@ class SimpleStyleManager {
      */
     static final String FONT_FAMILY = "Open Sans";
 
+    /** Name prefix for the image styles derived from an explicit content width. */
+    private static final String IMAGE_WIDTH_STYLE_PREFIX = IMAGE_STYLE_NAME + "--w-";
+
+    /**
+     * Content width to generated style name, in registration order. Acts as the
+     * deduplication cache for {@link #styleNameForImageWidth(String)}.
+     */
+    private final Map<String, String> imageWidthStyleNames = new LinkedHashMap<>();
+
 
     /**
      * Builds a complete StyleSheet with PDF/UA compliant default styles.
@@ -85,6 +102,80 @@ class SimpleStyleManager {
      * @return a fully configured StyleSheet with all default styles
      */
     StyleSheet buildStyleSheet() {
-        return StandardElementStyles.styleSheetForFontFamily(FONT_FAMILY);
+        StyleSheet base = StandardElementStyles.styleSheetForFontFamily(FONT_FAMILY);
+
+        if (imageWidthStyleNames.isEmpty()) {
+            return base;
+        }
+
+        BlockImageStyleProperties imageDefaults = base.findElementStyleByName(IMAGE_STYLE_NAME)
+                .map(ElementStyle::properties)
+                .filter(BlockImageStyleProperties.class::isInstance)
+                .map(BlockImageStyleProperties.class::cast)
+                .orElseGet(BlockImageStyleProperties::new);
+
+        List<ElementStyle> elementStyles = base.elementStyles() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(base.elementStyles());
+
+        for (Map.Entry<String, String> entry : imageWidthStyleNames.entrySet()) {
+            BlockImageStyleProperties props = imageDefaults.copy();
+            props.setContentWidth(entry.getKey());
+            elementStyles.add(new ElementStyle(
+                    entry.getValue(),
+                    ElementTargetType.BLOCK_IMAGE,
+                    props
+            ));
+        }
+
+        return new StyleSheet(base.textStyles(), elementStyles, base.pageMasterStyles(), base.defaults());
+    }
+
+    /**
+     * Returns the name of the image element style that renders an image with the
+     * given content width, registering that style on first use.
+     *
+     * <p>The width is not written onto the element itself: style resolution happens
+     * later in the generation pipeline and rebuilds every resolved style from the
+     * stylesheet, so anything set on an element beforehand would be discarded.
+     * Instead a derived style is registered here and referenced by the element's
+     * style class. Styles are deduplicated per width, so a document using the same
+     * width ten times registers one style.</p>
+     *
+     * @param width the content width (e.g. {@code "10cm"}, {@code "100%"}, {@code "auto"});
+     *              may be {@code null} or blank for the default image style
+     * @return the style name to use as the element's style class; never {@code null}
+     */
+    String styleNameForImageWidth(String width) {
+        if (width == null || width.isBlank()) {
+            return IMAGE_STYLE_NAME;
+        }
+        return imageWidthStyleNames.computeIfAbsent(width.trim(), this::newImageWidthStyleName);
+    }
+
+    /**
+     * Builds a unique, readable style name for a content width, e.g.
+     * {@code "image-default--w-100pct"} for {@code "100%"}.
+     *
+     * @param width the already trimmed, non-blank content width
+     * @return a style name that is unique among the registered image width styles
+     */
+    private String newImageWidthStyleName(String width) {
+        String slug = width.toLowerCase(Locale.ROOT)
+                .replace("%", "pct")
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+
+        if (slug.isEmpty()) {
+            slug = String.valueOf(imageWidthStyleNames.size() + 1);
+        }
+
+        String candidate = IMAGE_WIDTH_STYLE_PREFIX + slug;
+        String unique = candidate;
+        int suffix = 2;
+        while (imageWidthStyleNames.containsValue(unique)) {
+            unique = candidate + "-" + suffix++;
+        }
+        return unique;
     }
 }

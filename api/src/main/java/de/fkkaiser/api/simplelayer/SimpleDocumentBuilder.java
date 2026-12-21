@@ -236,12 +236,45 @@ public class SimpleDocumentBuilder {
             throw new IllegalArgumentException("Image path cannot empty");
         }
 
-        elements.add(new SimpleDocument.ImageElement(finalPath, altText, null, null));
+        elements.add(new SimpleDocument.ImageElement(finalPath, altText, null, null, null));
         return this;
     }
 
     /**
-     * Adds an image (100 % width)
+     * Adds an image with an explicit content width.
+     *
+     * <p>The width is passed through to the XSL-FO {@code content-width} property of the
+     * image. Absolute lengths such as {@code "10cm"} or {@code "120pt"} behave as expected.
+     * Note that a percentage such as {@code "100%"} refers to the image's <em>intrinsic</em>
+     * size, not to the available column width - {@code "100%"} therefore renders the image
+     * at its natural size. To scale an image to the text width, use {@code "scale-to-fit"}.</p>
+     *
+     * @param relativePath relative Path to the image file (e.g. images/myimage.png)
+     * @param altText      alt text for this image; may be {@code null}, which marks the
+     *                     image as an artifact
+     * @param width        the content width of the image, e.g. {@code "10cm"},
+     *                     {@code "scale-to-fit"} or {@code "auto"}; {@code null} or blank
+     *                     falls back to the default image style
+     * @return this builder instance
+     * @throws IllegalArgumentException if relativePath is empty
+     * @throws NullPointerException     if relativePath is {@code null}
+     */
+    public SimpleDocumentBuilder addImage(String relativePath, String altText, String width) {
+        String finalPath = normalizeImagePath(relativePath); // throws NPE if null
+        if (finalPath.isEmpty()) {
+            throw new IllegalArgumentException("Image path cannot empty");
+        }
+
+        elements.add(new SimpleDocument.ImageElement(finalPath, altText, width, null, null));
+        return this;
+    }
+
+    /**
+     * Adds an image without alt text, at the width of the default image style.
+     *
+     * <p>Without alt text the image is interpreted as an artifact. To set an explicit
+     * width, use {@link #addImage(String, String, String)} and pass {@code null} as the
+     * alt text.</p>
      *
      * @param relativePath relative Path to the image file (e.g. images/myimage.png)
      * @return this builder instance

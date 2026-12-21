@@ -116,8 +116,6 @@ For full control over styles, fonts and page sequences there is the Core Model
 behind `PdfGenerationFacade` - see the
 [documentation](https://jaccesspdf.fkkaiser.de/docs/getting-started).
 
-or the my new documentation [JAccessPDF Documentation](https://jaccesspdf.fkkaiser.de)
-
 > The snippet above is verified by `ReadmeQuickStartTest`, so it compiles and
 > produces a real PDF on every build.
 
@@ -148,4 +146,4 @@ for SVG→PNG conversion when needed.
 **Limitations:**
 - Complex SVG features (filters, animations, scripts) may not render correctly
 - External references in SVG files are not supported
-- Self-contained SVG files work bes
+- Self-contained SVG files work best

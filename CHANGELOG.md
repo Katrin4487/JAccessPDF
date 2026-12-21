@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0] - 2026-12-21
+
+### Added
+- Added Possibility to add images with the SimpleLayer setting a width (e.g. 4cm or 100%)
+  You can do something like this:
+  ```java
+  SimpleDocumentBuilder.create("Mein Dokument")
+        .addImage("images/logo.png", "Firmenlogo", "4cm")
+        .build()
+        .saveAs("out.pdf");
+  ```
+
 ## [0.12.0] - 2026-10-24
 
 ### Added
