@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.13.0] - 2026-12-21
+## [0.12.1] - 2026-12-21
 
 ### Added
 - Added Possibility to add images with the SimpleLayer setting a width (e.g. 4cm or 100%)
